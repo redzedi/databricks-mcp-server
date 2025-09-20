@@ -18,8 +18,9 @@ if (-not (Test-Path -Path ".venv")) {
 # Check if environment variables are set
 if (-not (Get-Item -Path Env:DATABRICKS_HOST -ErrorAction SilentlyContinue) -or 
     -not (Get-Item -Path Env:DATABRICKS_TOKEN -ErrorAction SilentlyContinue)) {
-    Write-Host "Warning: DATABRICKS_HOST and/or DATABRICKS_TOKEN environment variables are not set."
-    Write-Host "You can set them now or the server will look for them in other sources."
+    Write-Host "Note: DATABRICKS_HOST and/or DATABRICKS_TOKEN environment variables are not set."
+    Write-Host "The server will attempt to use Databricks CLI authentication if available."
+    Write-Host "If you have the Databricks CLI configured with 'databricks auth login', you can continue."
     
     # Skip prompt when called from tests
     if ($SkipPrompt) {

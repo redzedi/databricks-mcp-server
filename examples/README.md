@@ -33,6 +33,20 @@ This directory contains examples of how to use the Databricks MCP server.
    uv run examples/mcp_client_usage.py
    ```
 
+3. **Describe Table Usage (describe_table_usage.py)**
+   
+   This example shows how to use the describe_table tool to get the structure
+   of a table in your Databricks SQL warehouse. It demonstrates:
+   
+   - Using the describe_table tool with a fully qualified table name
+   - Handling table structure information
+   - Error handling for common issues
+
+   To run this example:
+   ```bash
+   uv run examples/describe_table_usage.py
+   ```
+
 ## Running Examples
 
 Make sure you have the following prerequisites:
@@ -111,6 +125,7 @@ Available Tools:
 - export_notebook: Export a notebook from the workspace with parameters: path (required), format (optional, one of: SOURCE, HTML, JUPYTER, DBC)
 - list_files: List files and directories in a DBFS path with parameter: dbfs_path (required)
 - execute_sql: Execute a SQL statement with parameters: statement (required), warehouse_id (required), catalog (optional), schema (optional)
+- describe_table: Describe the structure of a table with parameters: table_name (required, fully qualified name), warehouse_id (required), catalog (optional), schema (optional)
 
 Select a tool to run (or 'quit' to exit):
 1. list_clusters
@@ -124,4 +139,5 @@ Select a tool to run (or 'quit' to exit):
 9. export_notebook
 10. list_files
 11. execute_sql
+12. describe_table
 ``` 

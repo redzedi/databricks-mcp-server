@@ -12,8 +12,9 @@ source .venv/bin/activate
 
 # Check if environment variables are set
 if [ -z "$DATABRICKS_HOST" ] || [ -z "$DATABRICKS_TOKEN" ]; then
-    echo "Warning: DATABRICKS_HOST and/or DATABRICKS_TOKEN environment variables are not set."
-    echo "You can set them now or the server will look for them in other sources."
+    echo "Note: DATABRICKS_HOST and/or DATABRICKS_TOKEN environment variables are not set."
+    echo "The server will attempt to use Databricks CLI authentication if available."
+    echo "If you have the Databricks CLI configured with 'databricks auth login', you can continue."
     read -p "Do you want to continue? (y/n) " -n 1 -r
     echo
     if [[ ! $REPLY =~ ^[Yy]$ ]]; then
@@ -27,6 +28,6 @@ if [ -n "$DATABRICKS_HOST" ]; then
     echo "Databricks Host: $DATABRICKS_HOST"
 fi
 
-uv run src.server.databricks_mcp_server
+uv run python -m src.server.databricks_mcp_server
 
 echo "Server stopped at $(date)" 

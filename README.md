@@ -24,6 +24,236 @@ The Databricks MCP Server exposes the following tools:
 - **export_notebook**: Export a notebook from the workspace
 - **list_files**: List files and directories in a DBFS path
 - **execute_sql**: Execute a SQL statement
+- **describe_table**: Describe the structure of a table (auto-selects warehouse)
+- **execute**: Execute a SQL statement with auto-limit functionality (auto-selects warehouse)
+
+## Quick Start: Describe Table Tool
+
+The `describe_table` tool is one of the most useful features for exploring your Databricks data. It automatically finds a running SQL warehouse and describes any table structure.
+
+### 🚀 Simple Usage
+
+Instead of complex commands, use the convenient `describe_table.py` script:
+
+```bash
+# Describe any table (auto-selects warehouse)
+uv run describe_table.py <table_name>
+
+# Examples
+uv run describe_table.py client_catalog.avc.vendor_sales_diagnostic_report_view
+uv run describe_table.py my_catalog.my_schema.my_table
+uv run describe_table.py my_table
+```
+
+### 📋 Command Options
+
+```bash
+# Basic usage (auto-selects warehouse)
+uv run describe_table.py <table_name>
+
+# With specific warehouse ID
+uv run describe_table.py <table_name> <warehouse_id>
+
+# Get JSON output for programmatic use
+uv run describe_table.py <table_name> --json
+
+# Show help
+uv run describe_table.py
+```
+
+### 🏢 Warehouse Management
+
+The tool automatically finds and uses running warehouses, but you can also:
+
+```bash
+# List available warehouses
+uv run scripts/list_warehouses.py
+
+# Use a specific warehouse
+uv run describe_table.py my_table 3d8aad066bfe1fda
+```
+
+### 📊 Sample Output
+
+When you run the describe table tool, you'll see beautifully formatted output:
+
+```
+🔍 Describing table: client_catalog.avc.vendor_sales_diagnostic_report_view
+🏢 Auto-selecting warehouse...
+============================================================
+✅ SUCCESS! Table structure retrieved
+
+🏢 Warehouse: esm_etl_wh (RUNNING)
+🆔 Statement ID: 01f09303-d587-1459-a8eb-fdcfabce42e5
+
+📊 Table Columns:
+------------------------------------------------------------
+Column Name                         Data Type            Comment
+------------------------------------------------------------
+ASIN                                string               
+PRE_ORDERED_REVENUE                 decimal(38,4)        
+ORDERED_REVENUE                     decimal(38,4)        
+SHIPPED_REVENUE                     decimal(38,4)        
+SHIPPED_COGS                        decimal(38,4)        
+ORDERED_UNITS                       decimal(38,0)        
+PRE_ORDERED_UNITS                   decimal(38,0)        
+SHIPPED_UNITS                       decimal(38,0)        
+SHIPPED_SUBCATEGORY_SALES_RANK      decimal(38,0)        
+ORDERED_SUBCATEGORY_SALES_RANK      decimal(38,0)        
+REPLENISHABLE_OUT_OF_STOCK          decimal(38,4)        
+LOST_BUY_BOX                        decimal(38,4)        
+CUSTOMER_RETURNS                    decimal(38,4)        
+FREE_REPLACEMENTS                   decimal(38,4)        
+GLANCE_VIEWS                        decimal(38,0)        
+CONVERSION_RATE                     decimal(38,4)        
+FEED_DATE                           date                 
+CLIENT_ID                           decimal(38,0)        
+CREATION_TIME                       timestamp            
+CREATION_TIME                       timestamp            CURRENT_TIMESTAMP()
+------------------------------------------------------------
+📈 Total columns: 20
+```
+
+### 🔧 Advanced Usage
+
+For programmatic access or integration with other tools:
+
+```bash
+# Get raw JSON output
+uv run describe_table.py my_table --json
+
+# Use in scripts
+TABLE_INFO=$(uv run describe_table.py my_table --json)
+echo $TABLE_INFO | jq '.result.data_array | length'
+```
+
+### 🚨 Troubleshooting
+
+**Common issues and solutions:**
+
+1. **"No warehouses available"**
+   - Ensure you have at least one SQL warehouse configured in your Databricks workspace
+   - Check that your warehouse is in RUNNING state
+
+2. **"Table not found"**
+   - Verify the table name is correct and fully qualified (catalog.schema.table)
+   - Ensure you have access permissions to the table
+
+3. **Authentication errors**
+   - The tool uses Databricks CLI authentication automatically
+   - Run `databricks auth login` if you haven't already
+   - Or set `DATABRICKS_HOST` and `DATABRICKS_TOKEN` environment variables
+
+## Quick Start: Execute SQL Tool
+
+The `execute` tool allows you to run any SQL statement with automatic warehouse selection and smart limit handling.
+
+### 🚀 Simple Usage
+
+Use the convenient `execute_sql.py` script to run SQL statements:
+
+```bash
+# Execute any SQL statement (auto-selects warehouse, adds LIMIT 100 if needed)
+uv run execute_sql.py "<sql_statement>"
+
+# Examples
+uv run execute_sql.py "select * from client_catalog.avc.vendor_sales_diagnostic_report_view where client_id=4755 limit 5"
+uv run execute_sql.py "select count(*) from my_table"
+uv run execute_sql.py "select * from my_table"
+```
+
+### 📋 Command Options
+
+```bash
+# Basic usage (auto-selects warehouse, auto-adds LIMIT 100)
+uv run execute_sql.py "<sql_statement>"
+
+# With specific warehouse ID
+uv run execute_sql.py "<sql_statement>" <warehouse_id>
+
+# Disable auto-limit (don't add LIMIT 100)
+uv run execute_sql.py "<sql_statement>" --no-limit
+
+# Get JSON output for programmatic use
+uv run execute_sql.py "<sql_statement>" --json
+
+# Show help
+uv run execute_sql.py
+```
+
+### 🏢 Warehouse Management
+
+The tool automatically finds and uses running warehouses, but you can also:
+
+```bash
+# List available warehouses
+uv run scripts/list_warehouses.py
+
+# Use a specific warehouse
+uv run execute_sql.py "select * from my_table" 3d8aad066bfe1fda
+```
+
+### 📊 Sample Output
+
+When you run the execute tool, you'll see beautifully formatted output:
+
+```
+🔍 Executing SQL: select * from client_catalog.avc.vendor_sales_diagnostic_report_view where client_id=4755 limit 5
+🏢 Auto-selecting warehouse...
+📊 Auto-limit: ON (will add LIMIT 100 if not specified)
+============================================================
+✅ SUCCESS! SQL statement executed
+
+🏢 Warehouse: esm_etl_wh (RUNNING)
+🆔 Statement ID: 01f09547-dec7-1940-bc78-30af36b90d30
+
+📊 Query Results (5 rows):
+------------------------------------------------------------
+ASIN                 | PRE_ORDERED_REVENUE  | ORDERED_REVENUE      | SHIPPED_REVENUE      | SHIPPED_COGS         | ORDERED_UNITS        | PRE_ORDERED_UNITS    | SHIPPED_UNITS        | SHIPPED_SUBCATEGORY_SALES_RANK | ORDERED_SUBCATEGORY_SALES_RANK | REPLENISHABLE_OUT_OF_STOCK | LOST_BUY_BOX         | CUSTOMER_RETURNS     | FREE_REPLACEMENTS    | GLANCE_VIEWS         | CONVERSION_RATE      | FEED_DATE            | CLIENT_ID            | CREATION_TIME       
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+B003XU3C7M           | None                 | 0.0000               | 93.5200              | 33.3100              | 0                    | None                 | 1                    | None                 | None                 | None                 | None                 | 0.0000               | None                 | None                 | None                 | 2023-01-01           | 4755                 | 2024-08-27T09:16:07.449Z
+B003XU3C7M           | None                 | 258.0800             | 64.7000              | 35.3600              | 4                    | None                 | 1                    | None                 | None                 | None                 | None                 | 1.0000               | None                 | None                 | None                 | 2023-01-17           | 2024-08-27T09:16:44.629Z
+------------------------------------------------------------
+📈 Total rows returned: 5
+```
+
+### 🔧 Advanced Usage
+
+For programmatic access or integration with other tools:
+
+```bash
+# Get raw JSON output
+uv run execute_sql.py "select * from my_table" --json
+
+# Disable auto-limit for aggregation queries
+uv run execute_sql.py "select count(*) from my_table" --no-limit
+
+# Use in scripts
+QUERY_RESULT=$(uv run execute_sql.py "select count(*) from my_table" --json)
+echo $QUERY_RESULT | jq '.result.data_array[0][0]'
+```
+
+### 🚨 Troubleshooting
+
+**Common issues and solutions:**
+
+1. **"No warehouses available"**
+   - Ensure you have at least one SQL warehouse configured in your Databricks workspace
+   - Check that your warehouse is in RUNNING state
+
+2. **"Table not found"**
+   - Verify the table name is correct and fully qualified (catalog.schema.table)
+   - Ensure you have access permissions to the table
+
+3. **"Auto-limit applied" message**
+   - This is normal behavior - the tool adds LIMIT 100 to prevent large result sets
+   - Use `--no-limit` flag to disable this feature
+   - For aggregation queries (COUNT, SUM, etc.), consider using `--no-limit`
+
+4. **Authentication errors**
+   - The tool uses Databricks CLI authentication automatically
+   - Run `databricks auth login` if you haven't already
+   - Or set `DATABRICKS_HOST` and `DATABRICKS_TOKEN` environment variables
 
 ## Installation
 
@@ -117,6 +347,15 @@ uv run scripts/show_clusters.py
 
 # View all notebooks
 uv run scripts/show_notebooks.py
+
+# List available SQL warehouses
+uv run scripts/list_warehouses.py
+
+# Describe any table structure
+uv run describe_table.py <table_name>
+
+# Execute SQL statements
+uv run execute_sql.py "<sql_statement>"
 ```
 
 ## Project Structure
@@ -138,7 +377,10 @@ databricks-mcp-server/
 │   ├── start_mcp_server.ps1         # Server startup script (Windows)
 │   ├── run_tests.ps1                # Test runner script
 │   ├── show_clusters.py             # Script to show clusters
-│   └── show_notebooks.py            # Script to show notebooks
+│   ├── show_notebooks.py            # Script to show notebooks
+│   └── list_warehouses.py           # Script to list SQL warehouses
+├── describe_table.py                # Simple script to describe table structure
+├── execute_sql.py                   # Simple script to execute SQL statements
 ├── examples/                        # Example usage
 ├── docs/                            # Documentation
 └── pyproject.toml                   # Project configuration
@@ -208,6 +450,11 @@ Check the `examples/` directory for usage examples. To run examples:
 # Run example scripts with uv
 uv run examples/direct_usage.py
 uv run examples/mcp_client_usage.py
+uv run examples/describe_table_usage.py
+
+# Or use the simple scripts directly
+uv run describe_table.py your_table_name
+uv run execute_sql.py "select * from your_table limit 10"
 ```
 
 ## Contributing

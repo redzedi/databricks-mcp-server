@@ -194,15 +194,42 @@ class DatabricksMCPServer(FastMCP):
             name="execute_sql",
             description="Execute a SQL statement with parameters: statement (required), warehouse_id (required), catalog (optional), schema (optional)",
         )
-        async def execute_sql(params: Dict[str, Any]) -> List[TextContent]:
-            logger.info(f"Executing SQL with params: {params}")
+        async def execute_sql(statement: str, warehouse_id: str, catalog: Optional[str] = None, schema: Optional[str] = None) -> List[TextContent]:
+            logger.info(f"Executing SQL: {statement[:100]}... with warehouse: {warehouse_id}")
             try:
-                statement = params.get("statement")
-                warehouse_id = params.get("warehouse_id")
-                catalog = params.get("catalog")
-                schema = params.get("schema")
+                result = await sql.execute_statement(statement, warehouse_id, catalog, schema)
+                return [{"text": json.dumps(result)}]
+            except Exception as e:
+                logger.error(f"Error executing SQL: {str(e)}")
+                return [{"text": json.dumps({"error": str(e)})}]
+        
+        @self.tool(
+            name="describe_table",
+            description="Describe the structure of a table with parameters: table_name (required, fully qualified name), warehouse_id (optional, will auto-select running warehouse if not provided), catalog (optional), schema (optional)",
+        )
+        async def describe_table(table_name: str, warehouse_id: Optional[str] = None, catalog: Optional[str] = None, schema: Optional[str] = None) -> List[TextContent]:
+            logger.info(f"Describing table: {table_name}")
+            try:
+                if not table_name:
+                    return [{"text": json.dumps({"error": "table_name parameter is required"})}]
                 
-                result = await sql.execute_sql(statement, warehouse_id, catalog, schema)
+                result = await sql.describe_table(table_name, warehouse_id, catalog, schema)
+                return [{"text": json.dumps(result)}]
+            except Exception as e:
+                logger.error(f"Error describing table: {str(e)}")
+                return [{"text": json.dumps({"error": str(e)})}]
+        
+        @self.tool(
+            name="execute",
+            description="Execute a SQL statement with parameters: statement (required), warehouse_id (optional, will auto-select running warehouse if not provided), catalog (optional), schema (optional), auto_limit (optional, defaults to True - automatically adds LIMIT 100 if no limit is specified)",
+        )
+        async def execute(statement: str, warehouse_id: Optional[str] = None, catalog: Optional[str] = None, schema: Optional[str] = None, auto_limit: bool = True) -> List[TextContent]:
+            logger.info(f"Executing SQL statement: {statement[:100]}...")
+            try:
+                if not statement:
+                    return [{"text": json.dumps({"error": "statement parameter is required"})}]
+                
+                result = await sql.execute_sql(statement, warehouse_id, catalog, schema, auto_limit)
                 return [{"text": json.dumps(result)}]
             except Exception as e:
                 logger.error(f"Error executing SQL: {str(e)}")
